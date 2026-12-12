@@ -229,3 +229,39 @@ class TestDjApi:
         a.eq(body["data"]["song_id"], 1, "仍为暂停前的歌曲")
         a.eq(body["data"]["playing"], True, "重新播放后应恢复播放状态")
         a.finish()
+
+    @allure.story("播放不存在的歌曲不改变播放状态")
+    def test_play_missing_keeps_state(self, client):
+        """播放失败只返回 404，不写入当前曲目，播放标记保持未播放"""
+        client.post("/__admin/reset")
+        dj = DjApi(client)
+
+        resp = dj.play(DJ["play_missing_state"]["song_id"]).json()
+        state = dj.status().json()["data"]
+
+        a = AssertHandler()
+        a.eq(resp["code"], 404, "业务码")
+        a.contains(resp["msg"], "歌曲不存在", "错误提示")
+        a.eq(state["playing"], False, "仍为未播放")
+        a.eq(state["current"], None, "当前曲目为空")
+        a.eq(state["current_name"], None, "当前曲目名称为空")
+        a.finish()
+
+    @allure.story("暂停后切下一首恢复播放")
+    def test_next_after_pause_resumes(self, client):
+        """暂停后当前曲目仍在，next 以它为准前进一首，并把状态改回播放中"""
+        dj = DjApi(client)
+        current = DJ["pause_next"]["song_id"]
+        dj.play(current)
+        dj.pause()
+
+        resp = dj.next_song().json()
+        state = dj.status().json()["data"]
+
+        a = AssertHandler()
+        a.eq(resp["code"], 200, "业务码")
+        a.eq(resp["data"]["song_id"], current + 1, "从当前曲目前进一首")
+        a.eq(resp["data"]["playing"], True, "切歌后恢复播放")
+        a.eq(state["current"], current + 1, "服务端当前曲目")
+        a.eq(state["playing"], True, "服务端播放状态")
+        a.finish()

@@ -74,3 +74,11 @@ volume_sequence: [50, 0, 100]
 eq_reset:
   from: "rock"
   to: "normal"
+
+# 播放不存在的歌曲：用于校验失败后状态保持不变
+play_missing_state:
+  song_id: 999
+
+# 暂停后切歌：以当前曲目为基准前进一首
+pause_next:
+  song_id: 2

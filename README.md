@@ -3,7 +3,7 @@
 DJ 音乐播放器后台接口的自动化测试工程，覆盖歌单查询、播放与暂停、上下切歌、音量、均衡器、播放模式。
 技术栈：Python 3.13 + requests + pytest + PyYAML + Allure + loguru，被测服务用 Flask 起在本地。
 
-被测服务是仓库里的一个 Flask 应用（`mock_server/app.py`），10 个业务接口，带参数校验、状态机约束和签名校验，默认 9300 端口。用例都指向这个本机服务，当前 24 条。
+被测服务是仓库里的一个 Flask 应用（`mock_server/app.py`），10 个业务接口，带参数校验、状态机约束和签名校验，默认 9300 端口。用例都指向这个本机服务，当前 26 条。
 
 ## 环境要求
 
@@ -67,7 +67,7 @@ pytest testcases/test_dj.py -k 音量
 正常输出结尾：
 
 ```
-============================= 24 passed in 0.73s ==============================
+============================= 26 passed in 0.71s ==============================
 ```
 
 服务单独起的时候，先确认它活着：
@@ -181,6 +181,8 @@ pytest
 | `test_volume_sequence_state` | 1 | 50 → 0 → 100 连续设置，逐步读回服务端音量 |
 | `test_eq_reset_to_normal` | 1 | rock 之后切回 normal，响应与状态均为 normal |
 | `test_resume_after_pause` | 1 | 暂停后重新播放，同一首恢复播放状态 |
+| `test_play_missing_keeps_state` | 1 | 播放不存在的歌曲返回 404，当前曲目与播放标记都不写入 |
+| `test_next_after_pause_resumes` | 1 | 暂停后切下一首，以当前曲目为基准前进并恢复播放 |
 
 ## 新增一条用例
 
