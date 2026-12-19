@@ -247,6 +247,40 @@ class TestDjApi:
         a.eq(state["current_name"], None, "当前曲目名称为空")
         a.finish()
 
+    @allure.story("末曲向后切时循环回首曲")
+    def test_next_song_from_last(self, client):
+        """歌单末曲 next 回到第一首，播放状态保持"""
+        dj = DjApi(client)
+        last_id = dj.playlist().json()["data"]["list"][-1]["song_id"]
+        first_id = dj.playlist().json()["data"]["list"][0]["song_id"]
+        dj.play(DJ["last_song_next"]["song_id"])
+
+        resp = dj.next_song()
+        body = resp.json()
+
+        a = AssertHandler()
+        a.eq(body["code"], 200, "业务码")
+        a.eq(body["data"]["song_id"], first_id, "末曲向后切应回到首曲")
+        a.eq(body["data"]["song_id"] != last_id, True, "切歌后不再是末曲")
+        a.eq(body["data"]["playing"], True, "切歌后处于播放状态")
+        a.finish()
+
+    @allure.story("音量越界后保持已生效的上界值")
+    def test_volume_overflow_keeps_state(self, client):
+        """先设置 100 生效，再设 101 被拒，服务端音量仍是 100"""
+        dj = DjApi(client)
+        cfg = DJ["volume_overflow"]
+        dj.volume(cfg["valid"])
+
+        resp = dj.volume(cfg["overflow"]).json()
+        state = dj.status().json()["data"]
+
+        a = AssertHandler()
+        a.eq(resp["code"], 400, "业务码")
+        a.contains(resp["msg"], "0-100", "错误提示")
+        a.eq(state["volume"], cfg["valid"], "越界设置不覆盖已生效的音量")
+        a.finish()
+
     @allure.story("暂停后切下一首恢复播放")
     def test_next_after_pause_resumes(self, client):
         """暂停后当前曲目仍在，next 以它为准前进一首，并把状态改回播放中"""

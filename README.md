@@ -3,7 +3,7 @@
 DJ 音乐播放器后台接口的自动化测试工程，覆盖歌单查询、播放与暂停、上下切歌、音量、均衡器、播放模式。
 技术栈：Python 3.13 + requests + pytest + PyYAML + Allure + loguru，被测服务用 Flask 起在本地。
 
-被测服务是仓库里的一个 Flask 应用（`mock_server/app.py`），10 个业务接口，带参数校验、状态机约束和签名校验，默认 9300 端口。用例都指向这个本机服务，当前 26 条。
+被测服务是仓库里的一个 Flask 应用（`mock_server/app.py`），10 个业务接口，带参数校验、状态机约束和签名校验，默认 9300 端口。用例都指向这个本机服务，当前 28 条。
 
 ## 环境要求
 
@@ -67,7 +67,7 @@ pytest testcases/test_dj.py -k 音量
 正常输出结尾：
 
 ```
-============================= 26 passed in 0.71s ==============================
+============================= 28 passed in 1.00s ==============================
 ```
 
 服务单独起的时候，先确认它活着：
@@ -174,6 +174,7 @@ pytest
 | `test_next_without_playing` | 1 | 未播放时切歌 → 400 |
 | `test_prev_song` | 1 | 第二首 → 第一首 |
 | `test_prev_song_from_first` | 1 | 首曲向前切 → 末曲 |
+| `test_next_song_from_last` | 1 | 末曲向后切 → 首曲 |
 | `test_volume` | 5 | 60 正常、0 与 100 边界、101 与 -1 越界 |
 | `test_eq` | 3 | rock、jazz 正常、pop 非法 |
 | `test_play_mode` | 3 | loop、random 正常、shuffle 非法 |
@@ -183,6 +184,7 @@ pytest
 | `test_resume_after_pause` | 1 | 暂停后重新播放，同一首恢复播放状态 |
 | `test_play_missing_keeps_state` | 1 | 播放不存在的歌曲返回 404，当前曲目与播放标记都不写入 |
 | `test_next_after_pause_resumes` | 1 | 暂停后切下一首，以当前曲目为基准前进并恢复播放 |
+| `test_volume_overflow_keeps_state` | 1 | 100 生效后再设 101 被拒，服务端音量仍是 100 |
 
 ## 新增一条用例
 
@@ -323,3 +325,5 @@ docker compose down
 - 切歌固定按歌单顺序前后移动，`play_mode` 只改状态值，不影响 `next` / `prev` 的实际取曲逻辑。
 - 音量与均衡器只做数值与枚举校验，没有音频链路的真实效果验证。
 - 没有实现播放进度、收藏、搜索等接口。
+
+

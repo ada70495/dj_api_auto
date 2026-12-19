@@ -82,3 +82,12 @@ play_missing_state:
 # 暂停后切歌：以当前曲目为基准前进一首
 pause_next:
   song_id: 2
+
+# 末曲向后切：从歌单最后一首 next，循环回首曲
+last_song_next:
+  song_id: 4
+
+# 音量越界：先设上界 100 生效，再设 101 被拒，已生效的音量应保持
+volume_overflow:
+  valid: 100
+  overflow: 101
