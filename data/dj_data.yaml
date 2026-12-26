@@ -91,3 +91,14 @@ last_song_next:
 volume_overflow:
   valid: 100
   overflow: 101
+
+# 切歌后时长对齐歌单：以第 1 首为起点 next 到第 2 首
+duration_match:
+  from_index: 0
+  to_index: 1
+
+# single 模式下手动切歌：仍按歌单顺序前进一首
+single_mode_next:
+  mode: "single"
+  song_id: 1
+  expect_next: 2

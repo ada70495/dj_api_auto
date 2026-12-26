@@ -299,3 +299,41 @@ class TestDjApi:
         a.eq(state["current"], current + 1, "服务端当前曲目")
         a.eq(state["playing"], True, "服务端播放状态")
         a.finish()
+
+    @allure.story("切歌后时长与歌单一致")
+    def test_next_song_duration_matches_playlist(self, client):
+        """从歌单第 1 首 next 到第 2 首，返回的名称与时长取自歌单同一条记录"""
+        dj = DjApi(client)
+        cfg = DJ["duration_match"]
+        songs = dj.playlist().json()["data"]["list"]
+        start, expect = songs[cfg["from_index"]], songs[cfg["to_index"]]
+        dj.play(start["song_id"])
+
+        resp = dj.next_song().json()
+        state = dj.status().json()["data"]
+
+        a = AssertHandler()
+        a.eq(resp["code"], 200, "业务码")
+        a.eq(resp["data"]["song_id"], expect["song_id"], "切歌后的歌曲ID")
+        a.eq(resp["data"]["duration"], expect["duration"], "返回时长应与歌单一致")
+        a.eq(state["current_name"], expect["name"], "服务端当前曲目名称")
+        a.eq(state["current"], expect["song_id"], "服务端当前曲目ID")
+        a.finish()
+
+    @allure.story("单曲循环模式下手动切歌")
+    def test_single_mode_next_advances(self, client):
+        """single 模式只影响自动续播，手动 next 仍按歌单顺序前进一首，模式保持不变"""
+        dj = DjApi(client)
+        cfg = DJ["single_mode_next"]
+        dj.play_mode(cfg["mode"])
+        dj.play(cfg["song_id"])
+
+        resp = dj.next_song().json()
+        state = dj.status().json()["data"]
+
+        a = AssertHandler()
+        a.eq(resp["code"], 200, "业务码")
+        a.eq(resp["data"]["song_id"], cfg["expect_next"], "单曲模式下 next 仍前进一首")
+        a.eq(resp["data"]["playing"], True, "切歌后处于播放状态")
+        a.eq(state["play_mode"], cfg["mode"], "切歌不改变播放模式")
+        a.finish()

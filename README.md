@@ -3,7 +3,7 @@
 DJ 音乐播放器后台接口的自动化测试工程，覆盖歌单查询、播放与暂停、上下切歌、音量、均衡器、播放模式。
 技术栈：Python 3.13 + requests + pytest + PyYAML + Allure + loguru，被测服务用 Flask 起在本地。
 
-被测服务是仓库里的一个 Flask 应用（`mock_server/app.py`），10 个业务接口，带参数校验、状态机约束和签名校验，默认 9300 端口。用例都指向这个本机服务，当前 28 条。
+被测服务是仓库里的一个 Flask 应用（`mock_server/app.py`），10 个业务接口，带参数校验、状态机约束和签名校验，默认 9300 端口。用例都指向这个本机服务，当前 30 条。
 
 ## 环境要求
 
@@ -41,7 +41,7 @@ pip install -r requirements.txt
 | `common/logger_handler.py` | loguru 初始化，输出到 `report/logs/dj_api_日期.log` |
 | `common/assert_handler.py` | 软断言。一条用例里的多个检查点全部执行完再统一抛错 |
 | `config/env.yaml` | local / ci 两套地址，外加 Mock 账号与签名密钥 |
-| `data/dj_data.yaml` | 音量、均衡器、播放模式、播放的用例参数与预期业务码、提示 |
+| `data/dj_data.yaml` | 音量、均衡器、播放模式、播放、切歌的用例参数与预期业务码、提示 |
 | `testcases/conftest.py` | `client` fixture（session 级）、`prepared_env` fixture（复位数据并登录） |
 | `testcases/test_dj.py` | 只做三件事：读数据、调 api 层、写断言 |
 | `mock_server/app.py` | 被测服务，10 个业务接口 + `/health` + `/__admin/reset` |
@@ -67,7 +67,7 @@ pytest testcases/test_dj.py -k 音量
 正常输出结尾：
 
 ```
-============================= 28 passed in 1.00s ==============================
+============================= 30 passed in 1.31s ==============================
 ```
 
 服务单独起的时候，先确认它活着：
@@ -185,6 +185,8 @@ pytest
 | `test_play_missing_keeps_state` | 1 | 播放不存在的歌曲返回 404，当前曲目与播放标记都不写入 |
 | `test_next_after_pause_resumes` | 1 | 暂停后切下一首，以当前曲目为基准前进并恢复播放 |
 | `test_volume_overflow_keeps_state` | 1 | 100 生效后再设 101 被拒，服务端音量仍是 100 |
+| `test_next_song_duration_matches_playlist` | 1 | 切歌后返回的名称与时长取自歌单对应记录 |
+| `test_single_mode_next_advances` | 1 | single 模式下 next 仍前进一首，播放模式不变 |
 
 ## 新增一条用例
 
